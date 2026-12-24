@@ -1621,6 +1621,156 @@
       line-height: 1.5;
     }
 
+    /* Onboarding Questionnaire */
+    .ob-progress {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 5px;
+      margin-bottom: 16px;
+    }
+    .ob-prog-bar {
+      height: 5px;
+      border-radius: 999px;
+      background: var(--border);
+      transition: background 0.25s ease;
+    }
+    .ob-prog-bar.done { background: var(--accent); }
+    .ob-prog-bar.active { background: var(--sta); }
+
+    .ob-step-tag {
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--sta);
+      margin-bottom: 4px;
+    }
+    .ob-step-title {
+      font-size: 17px;
+      font-weight: 800;
+      margin-bottom: 4px;
+      line-height: 1.3;
+    }
+    .ob-step-sub {
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 14px;
+      line-height: 1.4;
+    }
+
+    .ob-option-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .ob-option {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      background: var(--card-2);
+      border: 1.5px solid var(--border);
+      border-radius: 14px;
+      padding: 11px 12px;
+      cursor: pointer;
+      text-align: left;
+      color: var(--text);
+      font-family: inherit;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .ob-option.active {
+      border-color: var(--accent);
+      background: rgba(165, 180, 252, 0.15);
+    }
+    .ob-option-icon {
+      font-size: 22px;
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: var(--card);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .ob-option-title {
+      font-size: 13px;
+      font-weight: 800;
+      margin-bottom: 2px;
+    }
+    .ob-option-desc {
+      font-size: 11px;
+      color: var(--muted);
+      line-height: 1.3;
+    }
+
+    .ob-toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .ob-toggle-row input {
+      width: 17px;
+      height: 17px;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .ob-avatar-grid {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 7px;
+      margin-top: 6px;
+    }
+    .ob-avatar-btn {
+      aspect-ratio: 1;
+      border-radius: 12px;
+      background: var(--card-2);
+      border: 1.5px solid var(--border);
+      font-size: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      color: var(--text);
+    }
+    .ob-avatar-btn.active {
+      border-color: var(--accent);
+      background: rgba(165, 180, 252, 0.22);
+    }
+
+    .ob-done-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: rgba(114, 239, 221, 0.1);
+      border: 1px solid rgba(114, 239, 221, 0.35);
+      border-radius: 12px;
+      padding: 9px 12px;
+      margin-bottom: 12px;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--sta);
+    }
+    .ob-done-banner button {
+      background: none;
+      border: none;
+      color: var(--accent);
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+      text-decoration: underline;
+      white-space: nowrap;
+    }
+
     .account-box {
       background: var(--card-2);
       border: 1px solid var(--border);
@@ -1650,6 +1800,10 @@
           <button id="authTabSignup" class="auth-tab-btn" onclick="setAuthMode('signup')">회원가입</button>
         </div>
 
+        <div id="obDoneBanner" class="ob-done-banner">
+          <span id="obDoneSummary">✅ 맞춤 설정 완료! 계정을 만들면 바로 적용돼요</span>
+          <button type="button" onclick="openOnboarding(1)">다시 설정</button>
+        </div>
         <div id="authError" class="auth-error"></div>
 
         <div id="authNickField" class="field" style="display:none;">
@@ -1707,6 +1861,201 @@
         </div>
         <button class="btn btn-primary" style="margin-bottom:8px;" onclick="confirmGoogleNickname()">⚔️ 이 닉네임으로 시작하기</button>
         <button class="btn btn-secondary btn-sm" style="width:100%;" onclick="cancelGoogleNickSetup()">다른 계정으로 로그인</button>
+      </div>
+
+      <!-- Pre-Signup 5-Step Onboarding Questionnaire -->
+      <div id="authOnboardingView" style="display:none;">
+        <div class="ob-progress" id="obProgress">
+          <div class="ob-prog-bar active"></div>
+          <div class="ob-prog-bar"></div>
+          <div class="ob-prog-bar"></div>
+          <div class="ob-prog-bar"></div>
+          <div class="ob-prog-bar"></div>
+        </div>
+
+        <!-- Step 1: Goal -->
+        <div id="obStep1" class="ob-step">
+          <div class="ob-step-tag">STEP 1 / 5</div>
+          <div class="ob-step-title">어떤 목표로 FIT RPG를 시작하시나요?</div>
+          <div class="ob-step-sub">목표에 따라 티어 승급 기준과 홈 화면이 맞춤 설정됩니다.</div>
+          <div class="ob-option-list" id="obGoalList">
+            <button type="button" class="ob-option active" data-goal="loss" onclick="selectObGoal('loss')">
+              <span class="ob-option-icon">🔥</span>
+              <div>
+                <div class="ob-option-title">체중 감량 (다이어트)</div>
+                <div class="ob-option-desc">목표 체중까지 감량하는 플랜 · 체중 달성률 기반 티어</div>
+              </div>
+            </button>
+            <button type="button" class="ob-option" data-goal="maintain" onclick="selectObGoal('maintain')">
+              <span class="ob-option-icon">✨</span>
+              <div>
+                <div class="ob-option-title">건강한 몸매 유지 · 체력 관리</div>
+                <div class="ob-option-desc">체중 숫자보다 꾸준한 운동과 레벨업 중심</div>
+              </div>
+            </button>
+            <button type="button" class="ob-option" data-goal="muscle" onclick="selectObGoal('muscle')">
+              <span class="ob-option-icon">💪</span>
+              <div>
+                <div class="ob-option-title">근육량 증가 · 탄탄한 몸 만들기</div>
+                <div class="ob-option-desc">근력(STR) 성장 및 목표 체중 증량·유지 중심</div>
+              </div>
+            </button>
+            <button type="button" class="ob-option" data-goal="habit" onclick="selectObGoal('habit')">
+              <span class="ob-option-icon">🌱</span>
+              <div>
+                <div class="ob-option-title">운동 습관 만들기 · 스트레스 해소</div>
+                <div class="ob-option-desc">부담 없는 출석과 나만의 루틴 형성 중심</div>
+              </div>
+            </button>
+          </div>
+        </div>
+
+        <!-- Step 2: Body Specs & Period -->
+        <div id="obStep2" class="ob-step" style="display:none;">
+          <div class="ob-step-tag">STEP 2 / 5</div>
+          <div class="ob-step-title">캐릭터의 기본 스펙을 알려주세요.</div>
+          <div class="ob-step-sub" id="obStep2Sub">BMI와 맞춤 티어 로드맵 계산에 사용됩니다.</div>
+
+          <label class="ob-toggle-row">
+            <span>🙈 체중·BMI 숨기기 (입력 건너뛰기)</span>
+            <input type="checkbox" id="obHideWeight" onchange="toggleObHideWeight()" />
+          </label>
+
+          <div id="obBodyFields">
+            <div class="row">
+              <div class="field" style="flex:1;">
+                <label>키 (cm)</label>
+                <input id="obHeight" type="number" step="0.1" class="input" value="165" min="100" max="230" />
+              </div>
+              <div class="field" style="flex:1;">
+                <label>현재 몸무게 (kg)</label>
+                <input id="obCurrentWeight" type="number" step="0.1" class="input" value="60" min="25" max="250" />
+              </div>
+            </div>
+            <div id="obTargetWeightField" class="field">
+              <label id="obTargetWeightLabel">목표 몸무게 (kg)</label>
+              <input id="obTargetWeight" type="number" step="0.1" class="input" value="55" min="25" max="250" />
+            </div>
+          </div>
+
+          <div class="field">
+            <label id="obPeriodLabel">목표 기간</label>
+            <div class="chip-group" id="obPeriodChips" style="margin-bottom:8px;">
+              <button type="button" class="chip" data-weeks="4" onclick="selectObPeriod(4)">4주</button>
+              <button type="button" class="chip" data-weeks="8" onclick="selectObPeriod(8)">8주</button>
+              <button type="button" class="chip active" data-weeks="12" onclick="selectObPeriod(12)">12주</button>
+              <button type="button" class="chip" data-weeks="custom" onclick="selectObPeriod('custom')">직접 입력</button>
+            </div>
+            <div id="obCustomPeriodWrap" style="display:none;">
+              <input id="obCustomWeeks" type="number" class="input" value="16" min="1" max="52" placeholder="원하는 주(Weeks) 입력" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Step 3: Weekly Capacity -->
+        <div id="obStep3" class="ob-step" style="display:none;">
+          <div class="ob-step-tag">STEP 3 / 5</div>
+          <div class="ob-step-title">일주일에 얼마나 운동할 수 있나요?</div>
+          <div class="ob-step-sub">선택한 페이스로 주간 보스 최대 HP가 자동 조절됩니다.</div>
+          <div class="ob-option-list" id="obWeeklyList">
+            <button type="button" class="ob-option" data-min="120" onclick="selectObWeekly(120)">
+              <span class="ob-option-icon">🐣</span>
+              <div>
+                <div class="ob-option-title">가볍게 시작</div>
+                <div class="ob-option-desc">주 2~3회 · 약 120분</div>
+              </div>
+            </button>
+            <button type="button" class="ob-option active" data-min="240" onclick="selectObWeekly(240)">
+              <span class="ob-option-icon">🏃</span>
+              <div>
+                <div class="ob-option-title">꾸준하게</div>
+                <div class="ob-option-desc">주 3~4회 · 약 240분</div>
+              </div>
+            </button>
+            <button type="button" class="ob-option" data-min="360" onclick="selectObWeekly(360)">
+              <span class="ob-option-icon">🔥</span>
+              <div>
+                <div class="ob-option-title">열정 모드</div>
+                <div class="ob-option-desc">주 5회 이상 · 약 360분+</div>
+              </div>
+            </button>
+            <button type="button" class="ob-option" data-min="custom" onclick="selectObWeekly('custom')">
+              <span class="ob-option-icon">✍️</span>
+              <div>
+                <div class="ob-option-title">직접 입력</div>
+                <div class="ob-option-desc">원하는 주당 운동 시간(분) 설정</div>
+              </div>
+            </button>
+          </div>
+          <div id="obCustomWeeklyWrap" class="field" style="display:none;">
+            <label>주당 목표 운동 시간 (분)</label>
+            <input id="obCustomWeeklyMin" type="number" class="input" value="300" min="60" max="1500" step="30" />
+          </div>
+        </div>
+
+        <!-- Step 4: Workout Style -->
+        <div id="obStep4" class="ob-step" style="display:none;">
+          <div class="ob-step-tag">STEP 4 / 5</div>
+          <div class="ob-step-title">주로 어떤 운동을 즐기시나요?</div>
+          <div class="ob-step-sub">복수 선택 가능 · 취향에 맞는 초기 일일 퀘스트를 자동 세팅해요.</div>
+          <div class="ob-option-list" id="obStyleList">
+            <button type="button" class="ob-option active" data-style="str" onclick="toggleObStyle('str')">
+              <span class="ob-option-icon">💪</span>
+              <div>
+                <div class="ob-option-title">홈트 · 웨이트 (근력 STR)</div>
+                <div class="ob-option-desc">근력 강화 및 탄탄한 바디라인 만들기</div>
+              </div>
+            </button>
+            <button type="button" class="ob-option active" data-style="sta" onclick="toggleObStyle('sta')">
+              <span class="ob-option-icon">🏃</span>
+              <div>
+                <div class="ob-option-title">러닝 · 걷기 · 사이클 (유산소 STA)</div>
+                <div class="ob-option-desc">지구력 향상 및 칼로리 소모</div>
+              </div>
+            </button>
+            <button type="button" class="ob-option" data-style="agi" onclick="toggleObStyle('agi')">
+              <span class="ob-option-icon">🧘</span>
+              <div>
+                <div class="ob-option-title">요가 · 필라테스 · 스트레칭 (유연성 AGI)</div>
+                <div class="ob-option-desc">코어 안정화, 자세 교정 및 피로 회복</div>
+              </div>
+            </button>
+            <button type="button" class="ob-option" data-style="balance" onclick="toggleObStyle('balance')">
+              <span class="ob-option-icon">⚖️</span>
+              <div>
+                <div class="ob-option-title">골고루 밸런스형</div>
+                <div class="ob-option-desc">근력 + 유산소 + 스트레칭 균형 루틴</div>
+              </div>
+            </button>
+          </div>
+        </div>
+
+        <!-- Step 5: Nickname & Starter Profile -->
+        <div id="obStep5" class="ob-step" style="display:none;">
+          <div class="ob-step-tag">STEP 5 / 5</div>
+          <div class="ob-step-title">모험가님의 닉네임을 정해주세요.</div>
+          <div class="ob-step-sub">시작 프로필 아이콘도 함께 고를 수 있어요. (나중에 사진 변경 가능)</div>
+          <div class="field">
+            <label>캐릭터 닉네임 (최대 12자)</label>
+            <input id="obNickname" class="input" maxlength="12" placeholder="예: 하령, 러닝왕" onkeydown="if(event.key==='Enter') nextObStep()" />
+          </div>
+          <div class="field">
+            <label>시작 프로필 아이콘</label>
+            <div class="ob-avatar-grid" id="obAvatarGrid">
+              <button type="button" class="ob-avatar-btn active" data-av="shop" onclick="selectObAvatar('shop')" title="기본 티어 엠블럼">🛡️</button>
+              <button type="button" class="ob-avatar-btn" data-av="🏃" onclick="selectObAvatar('🏃')">🏃</button>
+              <button type="button" class="ob-avatar-btn" data-av="💪" onclick="selectObAvatar('💪')">💪</button>
+              <button type="button" class="ob-avatar-btn" data-av="🧘" onclick="selectObAvatar('🧘')">🧘</button>
+              <button type="button" class="ob-avatar-btn" data-av="🐱" onclick="selectObAvatar('🐱')">🐱</button>
+              <button type="button" class="ob-avatar-btn" data-av="🦊" onclick="selectObAvatar('🦊')">🦊</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="row" style="gap:8px; margin-top:6px;">
+          <button id="obPrevBtn" type="button" class="btn btn-secondary" style="flex:0.7;" onclick="prevObStep()">로그인으로</button>
+          <button id="obNextBtn" type="button" class="btn btn-primary" style="flex:1.3;" onclick="nextObStep()">다음 →</button>
+        </div>
       </div>
     </div>
   </div>
@@ -2600,7 +2949,8 @@
       const targetW = Number(profile.targetWeight);
       const totalDays = getTargetDays(profile);
       const weightDiff = targetW - startW;
-      const isWeightMode = Math.abs(weightDiff) >= 0.1;
+      const goalAllowsWeight = !profile.hideWeight && (!profile.goalType || profile.goalType === 'loss' || profile.goalType === 'muscle');
+      const isWeightMode = goalAllowsWeight && Math.abs(weightDiff) >= 0.1;
       const maxLv = Math.max(15, Math.min(60, Math.round(totalDays / 2)));
 
       const tiers = BASE_TIERS.map((base, idx) => {
@@ -2651,8 +3001,17 @@
       return Math.floor(weeklyGoalMinutes * 10 * 1.15 * (1 + defeatedCount * 0.05));
     }
 
+    const GOAL_TYPE_META = {
+      loss:     { label: '🔥 체중 감량',       useWeightTier: true },
+      maintain: { label: '✨ 건강한 몸매 유지', useWeightTier: false },
+      muscle:   { label: '💪 근육량 증가',     useWeightTier: true },
+      habit:    { label: '🌱 운동 습관 만들기', useWeightTier: false }
+    };
+
     function createDefaultProfile() {
       return {
+        goalType: 'loss',
+        hideWeight: false,
         height: 165,
         startWeight: 62.0,
         currentWeight: 62.0,
@@ -2821,13 +3180,271 @@
       }
     }
 
+    // =========================================================================
+    // Pre-Signup 5-Step Onboarding Questionnaire Logic
+    // =========================================================================
+    let obStep = 1;
+    let onboardingCompleted = false;
+    let onboardingPostGoogle = false;
+    let pendingOnboarding = null;
+
+    const obData = {
+      goalType: 'loss',
+      hideWeight: false,
+      height: 165,
+      currentWeight: 60,
+      targetWeight: 55,
+      periodWeeks: 12,
+      periodMode: 12,
+      weeklyMinutes: 240,
+      weeklyMode: 240,
+      styles: ['str', 'sta'],
+      nickname: '',
+      avatar: 'shop'
+    };
+
+    function openOnboarding(startStep = 1, isPostGoogle = false) {
+      obStep = startStep;
+      onboardingPostGoogle = isPostGoogle;
+      document.getElementById('authMainView').style.display = 'none';
+      document.getElementById('authVerifyView').style.display = 'none';
+      document.getElementById('authNickSetupView').style.display = 'none';
+      document.getElementById('authOnboardingView').style.display = 'block';
+      renderObStep();
+    }
+
+    function renderObStep() {
+      for (let i = 1; i <= 5; i++) {
+        const el = document.getElementById('obStep' + i);
+        if (el) el.style.display = (i === obStep) ? 'block' : 'none';
+      }
+      const bars = document.querySelectorAll('#obProgress .ob-prog-bar');
+      bars.forEach((bar, idx) => {
+        bar.classList.remove('done', 'active');
+        if (idx + 1 < obStep) bar.classList.add('done');
+        else if (idx + 1 === obStep) bar.classList.add('active');
+      });
+
+      // Step 2 conditional visibility based on goalType & hideWeight
+      if (obStep === 2) {
+        const needsTargetW = obData.goalType === 'loss' || obData.goalType === 'muscle';
+        document.getElementById('obHideWeight').checked = obData.hideWeight;
+        document.getElementById('obBodyFields').style.display = obData.hideWeight ? 'none' : 'block';
+        document.getElementById('obTargetWeightField').style.display = needsTargetW ? 'block' : 'none';
+        document.getElementById('obPeriodLabel').textContent = needsTargetW ? '목표 기간' : '챌린지 기간';
+        document.getElementById('obStep2Sub').textContent = needsTargetW
+          ? '목표 체중과 기간에 맞춰 8단계 맞춤 티어가 자동 배분됩니다.'
+          : '체중 목표 없이 꾸준한 운동과 레벨업으로 티어가 올라갑니다.';
+        if (obData.goalType === 'muscle') {
+          document.getElementById('obTargetWeightLabel').textContent = '목표 몸무게 (증량/유지 kg)';
+        } else {
+          document.getElementById('obTargetWeightLabel').textContent = '목표 몸무게 (감량 kg)';
+        }
+      }
+
+      const prevBtn = document.getElementById('obPrevBtn');
+      const nextBtn = document.getElementById('obNextBtn');
+      prevBtn.textContent = obStep === 1 ? (onboardingPostGoogle ? '취소' : '로그인으로') : '← 이전';
+      if (obStep === 5) {
+        nextBtn.textContent = onboardingPostGoogle ? '⚔️ FIT RPG 시작하기' : '완료 · 회원가입하기 →';
+      } else {
+        nextBtn.textContent = '다음 →';
+      }
+    }
+
+    function selectObGoal(goal) {
+      obData.goalType = goal;
+      document.querySelectorAll('#obGoalList .ob-option').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.goal === goal);
+      });
+    }
+
+    function toggleObHideWeight() {
+      obData.hideWeight = document.getElementById('obHideWeight').checked;
+      document.getElementById('obBodyFields').style.display = obData.hideWeight ? 'none' : 'block';
+    }
+
+    function selectObPeriod(val) {
+      obData.periodMode = val;
+      document.querySelectorAll('#obPeriodChips .chip').forEach(btn => {
+        btn.classList.toggle('active', String(btn.dataset.weeks) === String(val));
+      });
+      document.getElementById('obCustomPeriodWrap').style.display = val === 'custom' ? 'block' : 'none';
+      if (val !== 'custom') obData.periodWeeks = Number(val);
+    }
+
+    function selectObWeekly(val) {
+      obData.weeklyMode = val;
+      document.querySelectorAll('#obWeeklyList .ob-option').forEach(btn => {
+        btn.classList.toggle('active', String(btn.dataset.min) === String(val));
+      });
+      document.getElementById('obCustomWeeklyWrap').style.display = val === 'custom' ? 'block' : 'none';
+      if (val !== 'custom') obData.weeklyMinutes = Number(val);
+    }
+
+    function toggleObStyle(style) {
+      if (style === 'balance') {
+        obData.styles = ['balance'];
+      } else {
+        obData.styles = obData.styles.filter(s => s !== 'balance');
+        if (obData.styles.includes(style)) {
+          if (obData.styles.length > 1) obData.styles = obData.styles.filter(s => s !== style);
+        } else {
+          obData.styles.push(style);
+        }
+      }
+      document.querySelectorAll('#obStyleList .ob-option').forEach(btn => {
+        btn.classList.toggle('active', obData.styles.includes(btn.dataset.style));
+      });
+    }
+
+    function selectObAvatar(av) {
+      obData.avatar = av;
+      document.querySelectorAll('#obAvatarGrid .ob-avatar-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.av === av);
+      });
+    }
+
+    function collectObStepInputs() {
+      if (obStep === 2) {
+        obData.hideWeight = document.getElementById('obHideWeight').checked;
+        obData.height = Math.max(100, Math.min(230, parseFloat(document.getElementById('obHeight').value) || 165));
+        obData.currentWeight = Math.max(25, Math.min(250, parseFloat(document.getElementById('obCurrentWeight').value) || 60));
+        if (obData.goalType === 'loss' || obData.goalType === 'muscle') {
+          obData.targetWeight = Math.max(25, Math.min(250, parseFloat(document.getElementById('obTargetWeight').value) || obData.currentWeight));
+        } else {
+          obData.targetWeight = obData.currentWeight;
+        }
+        if (obData.periodMode === 'custom') {
+          obData.periodWeeks = Math.max(1, Math.min(52, parseInt(document.getElementById('obCustomWeeks').value, 10) || 12));
+        }
+      } else if (obStep === 3) {
+        if (obData.weeklyMode === 'custom') {
+          obData.weeklyMinutes = Math.max(60, Math.min(1500, parseInt(document.getElementById('obCustomWeeklyMin').value, 10) || 240));
+        }
+      } else if (obStep === 5) {
+        obData.nickname = document.getElementById('obNickname').value.trim();
+      }
+    }
+
+    async function prevObStep() {
+      if (obStep > 1) {
+        collectObStepInputs();
+        obStep -= 1;
+        renderObStep();
+        return;
+      }
+      if (onboardingPostGoogle) {
+        onboardingPostGoogle = false;
+        await cancelGoogleNickSetup();
+      } else {
+        document.getElementById('authOnboardingView').style.display = 'none';
+        document.getElementById('authMainView').style.display = 'block';
+        setAuthMode('login', true);
+      }
+    }
+
+    function nextObStep() {
+      collectObStepInputs();
+      if (obStep < 5) {
+        obStep += 1;
+        renderObStep();
+        if (obStep === 5) setTimeout(() => document.getElementById('obNickname').focus(), 50);
+        return;
+      }
+
+      // Finish Step 5
+      pendingOnboarding = JSON.parse(JSON.stringify(obData));
+      onboardingCompleted = true;
+
+      if (onboardingPostGoogle) {
+        onboardingPostGoogle = false;
+        applyOnboardingToState(state, pendingOnboarding);
+        pendingOnboarding = null;
+        onboardingCompleted = false;
+        saveState();
+        document.getElementById('authOnboardingView').style.display = 'none';
+        document.getElementById('authMainView').style.display = 'block';
+        document.getElementById('authOverlay').classList.remove('open');
+        renderAll();
+        showToast(`🎉 ${state.user.custom.nickname}님 맞춤 세팅 완료! 모험을 시작해요!`);
+        return;
+      }
+
+      // Move to Signup Form with summary banner
+      document.getElementById('authOnboardingView').style.display = 'none';
+      document.getElementById('authMainView').style.display = 'block';
+      setAuthMode('signup', true);
+      if (pendingOnboarding.nickname) {
+        document.getElementById('authNickname').value = pendingOnboarding.nickname;
+      }
+      const gMeta = GOAL_TYPE_META[pendingOnboarding.goalType] || GOAL_TYPE_META.loss;
+      document.getElementById('obDoneSummary').textContent =
+        `✅ ${gMeta.label} · 주 ${pendingOnboarding.weeklyMinutes}분 맞춤 설정 완료!`;
+      document.getElementById('obDoneBanner').style.display = 'flex';
+    }
+
+    function buildStarterQuests(styles) {
+      const s = Array.isArray(styles) && styles.length ? styles : ['balance'];
+      if (s.includes('balance')) {
+        return [
+          { id: 'q1', title: '홈트 · 근력 운동 30분', category: 'str', minutes: 30, repeatType: 'daily', repeatDays: [], completed: false },
+          { id: 'q2', title: '러닝 · 빠르게 걷기 30분', category: 'sta', minutes: 30, repeatType: 'daily', repeatDays: [], completed: false },
+          { id: 'q3', title: '스트레칭 · 코어 15분', category: 'agi', minutes: 15, repeatType: 'daily', repeatDays: [], completed: false }
+        ];
+      }
+      const list = [];
+      if (s.includes('str')) list.push({ id: 'q_str', title: '홈트 · 웨이트 30분', category: 'str', minutes: 30, repeatType: 'daily', repeatDays: [], completed: false });
+      if (s.includes('sta')) list.push({ id: 'q_sta', title: '러닝 · 빠르게 걷기 30분', category: 'sta', minutes: 30, repeatType: 'daily', repeatDays: [], completed: false });
+      if (s.includes('agi')) list.push({ id: 'q_agi', title: '요가 · 스트레칭 20분', category: 'agi', minutes: 20, repeatType: 'daily', repeatDays: [], completed: false });
+      return list;
+    }
+
+    function applyOnboardingToState(targetState, ob) {
+      if (!ob) return;
+      const p = targetState.user.profile;
+      p.goalType = ob.goalType || 'loss';
+      p.hideWeight = Boolean(ob.hideWeight);
+      p.height = ob.height || 165;
+      p.startWeight = ob.currentWeight || 60;
+      p.currentWeight = ob.currentWeight || 60;
+      p.targetWeight = (ob.goalType === 'loss' || ob.goalType === 'muscle') && !ob.hideWeight
+        ? (ob.targetWeight || ob.currentWeight || 60)
+        : (ob.currentWeight || 60);
+      p.periodValue = ob.periodWeeks || 12;
+      p.periodUnit = 'weeks';
+      p.startDate = getTodayStr();
+
+      targetState.user.weeklyGoalMinutes = ob.weeklyMinutes || 240;
+      const maxHp = getBossMaxHp(targetState.user.weeklyGoalMinutes, targetState.weeklyBoss.defeatedCount || 0);
+      targetState.weeklyBoss.maxHp = maxHp;
+      targetState.weeklyBoss.currentHp = maxHp;
+
+      targetState.dailyQuests = buildStarterQuests(ob.styles);
+
+      if (ob.nickname) {
+        targetState.user.custom.nickname = ob.nickname;
+        targetState.user.custom.nicknameSet = true;
+      }
+      if (ob.avatar && ob.avatar !== 'shop') {
+        targetState.user.custom.avatarMode = 'emoji';
+        targetState.user.custom.customAvatarEmoji = ob.avatar;
+      }
+      targetState.user.onboardingDone = true;
+    }
+
     // Auth UI & Logic (Firebase + Local Account Fallback)
-    function setAuthMode(mode) {
+    function setAuthMode(mode, skipOnboarding = false) {
+      if (mode === 'signup' && !skipOnboarding && !onboardingCompleted) {
+        openOnboarding(1, false);
+        return;
+      }
       authMode = mode;
       document.getElementById('authTabLogin').classList.toggle('active', mode === 'login');
       document.getElementById('authTabSignup').classList.toggle('active', mode === 'signup');
       document.getElementById('authNickField').style.display = mode === 'signup' ? 'block' : 'none';
       document.getElementById('authSubmitBtn').textContent = mode === 'signup' ? '계정 만들기' : '로그인하기';
+      document.getElementById('obDoneBanner').style.display = (mode === 'signup' && onboardingCompleted) ? 'flex' : 'none';
       hideAuthError();
     }
 
@@ -2908,8 +3525,27 @@
         loaded = loadStateLocal();
       }
 
-      // Google 로그인 시 닉네임을 아직 따로 설정하지 않았다면 닉네임 설정 화면 표시
-      if (userObj.provider === 'google' && !loaded.user.custom.nicknameSet) {
+      const isBrandNewUser = !existedInCloud && !hadLocal;
+
+      // 사전 온보딩 설문을 완료하고 가입한 경우 바로 적용
+      if (pendingOnboarding && (isBrandNewUser || !loaded.user.onboardingDone)) {
+        applyOnboardingToState(loaded, pendingOnboarding);
+        if (initialNickname && !pendingOnboarding.nickname) {
+          loaded.user.custom.nickname = initialNickname;
+          loaded.user.custom.nicknameSet = true;
+        }
+        pendingOnboarding = null;
+        onboardingCompleted = false;
+      } else if (userObj.provider === 'google' && isBrandNewUser && !loaded.user.onboardingDone) {
+        // 로그인 탭에서 바로 Google 처음 로그인한 경우 5단계 온보딩 진행
+        state = loaded;
+        if (initialNickname) {
+          document.getElementById('obNickname').placeholder = `예: ${initialNickname} (원하는 닉네임 입력)`;
+        }
+        document.getElementById('authOverlay').classList.add('open');
+        openOnboarding(1, true);
+        return;
+      } else if (userObj.provider === 'google' && !loaded.user.custom.nicknameSet) {
         if (existedInCloud && loaded.user.custom.nickname && loaded.user.custom.nickname !== '모험가') {
           loaded.user.custom.nicknameSet = true;
         } else {
@@ -2918,7 +3554,7 @@
           showGoogleNickSetup(userObj.email, initialNickname);
           return;
         }
-      } else if (!existedInCloud && !hadLocal && initialNickname && (!loaded.user.custom.nickname || loaded.user.custom.nickname === '모험가')) {
+      } else if (isBrandNewUser && initialNickname && (!loaded.user.custom.nickname || loaded.user.custom.nickname === '모험가')) {
         loaded.user.custom.nickname = initialNickname;
         loaded.user.custom.nicknameSet = true;
       }
@@ -2927,6 +3563,7 @@
       saveState();
 
       document.getElementById('authNickSetupView').style.display = 'none';
+      document.getElementById('authOnboardingView').style.display = 'none';
       document.getElementById('authMainView').style.display = 'block';
       document.getElementById('authOverlay').classList.remove('open');
       renderAll();
@@ -2951,6 +3588,8 @@
       document.getElementById('authVerifyView').style.display = 'none';
       const nickView = document.getElementById('authNickSetupView');
       if (nickView) nickView.style.display = 'none';
+      const obView = document.getElementById('authOnboardingView');
+      if (obView) obView.style.display = 'none';
       document.getElementById('authMainView').style.display = 'block';
       hideAuthError();
     }
@@ -4360,16 +4999,24 @@
       document.getElementById('expBar').style.width = `${expPct}%`;
 
       // Header Profile & BMI Strip
-      document.getElementById('headerBodyText').textContent = `${p.height}cm · ${Number(p.currentWeight).toFixed(1)}kg`;
+      const goalMeta = GOAL_TYPE_META[p.goalType] || GOAL_TYPE_META.loss;
       const hBmi = document.getElementById('headerBmiBadge');
-      hBmi.textContent = `BMI ${bmi.value} ${bmi.label}`;
-      hBmi.style.background = bmi.bg;
-      hBmi.style.color = bmi.color;
-
       const remainTotal = (p.targetWeight - p.currentWeight).toFixed(1);
-      document.getElementById('headerGoalText').textContent = isWeightMode
-        ? `목표 ${Number(p.targetWeight).toFixed(1)}kg (${remainTotal > 0 ? '+' : ''}${remainTotal}kg 남음) · ${periodText} 플랜 (D-${daysLeft})`
-        : `체중 유지 목표 (${Number(p.targetWeight).toFixed(1)}kg) · ${periodText} 플랜 (D-${daysLeft})`;
+      if (p.hideWeight) {
+        document.getElementById('headerBodyText').textContent = `${goalMeta.label} 플랜`;
+        hBmi.style.display = 'none';
+        document.getElementById('headerGoalText').textContent =
+          `${periodText} 챌린지 (D-${daysLeft}) · 주당 목표 ${state.user.weeklyGoalMinutes}분`;
+      } else {
+        document.getElementById('headerBodyText').textContent = `${p.height}cm · ${Number(p.currentWeight).toFixed(1)}kg`;
+        hBmi.style.display = 'inline-flex';
+        hBmi.textContent = `BMI ${bmi.value} ${bmi.label}`;
+        hBmi.style.background = bmi.bg;
+        hBmi.style.color = bmi.color;
+        document.getElementById('headerGoalText').textContent = isWeightMode
+          ? `${goalMeta.label} · 목표 ${Number(p.targetWeight).toFixed(1)}kg (${remainTotal > 0 ? '+' : ''}${remainTotal}kg) · ${periodText} (D-${daysLeft})`
+          : `${goalMeta.label} · ${periodText} 플랜 (D-${daysLeft})`;
+      }
 
       // Weight Goal Progress Bar
       const progPct = Math.round(progress * 100);
