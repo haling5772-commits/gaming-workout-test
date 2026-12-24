@@ -869,6 +869,31 @@
       color: var(--text);
     }
 
+    .weekday-group {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 5px;
+    }
+
+    .weekday-chip {
+      padding: 8px 0;
+      border-radius: 10px;
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: center;
+    }
+
+    .weekday-chip.active {
+      background: rgba(165, 180, 252, 0.22);
+      border-color: var(--accent);
+      color: var(--text);
+    }
+
     .preview-box {
       background: #12141c;
       border: 1px dashed var(--border);
@@ -1629,7 +1654,7 @@
 
         <div id="authNickField" class="field" style="display:none;">
           <label>캐릭터 닉네임</label>
-          <input id="authNickname" class="input" maxlength="12" placeholder="예: 망고, 러닝왕" />
+          <input id="authNickname" class="input" maxlength="12" placeholder="예: 하령, 러닝왕" />
         </div>
         <div class="field">
           <label>이메일</label>
@@ -1665,6 +1690,23 @@
           <button class="btn btn-secondary btn-sm" style="flex:1;" onclick="resendVerificationEmail()">메일 다시 보내기</button>
           <button class="btn btn-secondary btn-sm" style="flex:1;" onclick="backToAuthMain()">로그인 화면으로</button>
         </div>
+      </div>
+
+      <!-- Google First-Login Nickname Setup Step -->
+      <div id="authNickSetupView" style="display:none;">
+        <div class="verify-box" style="margin-bottom:14px;">
+          <div style="font-size:32px; margin-bottom:6px;">🏷️</div>
+          <div class="verify-box-title">캐릭터 닉네임을 정해주세요!</div>
+          <div id="googleNickDesc" class="verify-box-desc">
+            Google 계정이 연결되었습니다.<br>게임에서 사용할 닉네임을 따로 입력해 주세요.
+          </div>
+        </div>
+        <div class="field">
+          <label>캐릭터 닉네임 (최대 12자)</label>
+          <input id="googleNickInput" class="input" maxlength="12" placeholder="예: 하령, 러닝왕" onkeydown="if(event.key==='Enter') confirmGoogleNickname()" />
+        </div>
+        <button class="btn btn-primary" style="margin-bottom:8px;" onclick="confirmGoogleNickname()">⚔️ 이 닉네임으로 시작하기</button>
+        <button class="btn btn-secondary btn-sm" style="width:100%;" onclick="cancelGoogleNickSetup()">다른 계정으로 로그인</button>
       </div>
     </div>
   </div>
@@ -2035,6 +2077,25 @@
           <div class="field" style="width:110px;">
             <label>시간 (분)</label>
             <input id="newQuestMin" type="number" class="input" value="30" min="5" max="300" />
+          </div>
+        </div>
+        <div class="field">
+          <label>반복</label>
+          <div class="chip-group" id="repeatTypeChips">
+            <button type="button" class="chip active" data-repeat="daily" onclick="selectNewQuestRepeat('daily')">매일</button>
+            <button type="button" class="chip" data-repeat="weekly" onclick="selectNewQuestRepeat('weekly')">매주</button>
+          </div>
+        </div>
+        <div id="newQuestWeekdaysWrap" class="field" style="display:none;">
+          <label>반복 요일 선택 (복수 선택 가능)</label>
+          <div class="weekday-group" id="newQuestWeekdays">
+            <button type="button" class="weekday-chip" data-dow="0" onclick="toggleNewQuestDow(0)">일</button>
+            <button type="button" class="weekday-chip" data-dow="1" onclick="toggleNewQuestDow(1)">월</button>
+            <button type="button" class="weekday-chip" data-dow="2" onclick="toggleNewQuestDow(2)">화</button>
+            <button type="button" class="weekday-chip" data-dow="3" onclick="toggleNewQuestDow(3)">수</button>
+            <button type="button" class="weekday-chip" data-dow="4" onclick="toggleNewQuestDow(4)">목</button>
+            <button type="button" class="weekday-chip" data-dow="5" onclick="toggleNewQuestDow(5)">금</button>
+            <button type="button" class="weekday-chip" data-dow="6" onclick="toggleNewQuestDow(6)">토</button>
           </div>
         </div>
         <button class="btn btn-primary" onclick="addDailyQuest()">퀘스트 등록</button>
@@ -2605,6 +2666,7 @@
     function createDefaultCustom() {
       return {
         nickname: '모험가',
+        nicknameSet: false,
         equippedTitle: '초보 헌터',
         avatarMode: 'shop',
         customAvatarEmoji: '',
@@ -2660,9 +2722,9 @@
         },
         questDate: today,
         dailyQuests: [
-          { id: 'q1', title: '아침 30분 홈트', category: 'str', minutes: 30, completed: false },
-          { id: 'q2', title: '저녁 1시간 러닝', category: 'sta', minutes: 60, completed: false },
-          { id: 'q3', title: '취침 전 스트레칭 15분', category: 'agi', minutes: 15, completed: false }
+          { id: 'q1', title: '아침 30분 홈트', category: 'str', minutes: 30, repeatType: 'daily', repeatDays: [], completed: false },
+          { id: 'q2', title: '저녁 1시간 러닝', category: 'sta', minutes: 60, repeatType: 'daily', repeatDays: [], completed: false },
+          { id: 'q3', title: '취침 전 스트레칭 15분', category: 'agi', minutes: 15, repeatType: 'daily', repeatDays: [], completed: false }
         ],
         workoutLogs: []
       };
@@ -2710,8 +2772,18 @@
         s.user.streak = 0;
       }
 
+      if (Array.isArray(s.dailyQuests)) {
+        s.dailyQuests.forEach(q => {
+          if (!q.isDailyWorkoutLog && !q.repeatType) {
+            q.repeatType = 'daily';
+            q.repeatDays = [];
+          }
+        });
+      }
+
       if (s.questDate !== today) {
         s.questDate = today;
+        s.dailyQuests = s.dailyQuests.filter(q => !q.isDailyWorkoutLog);
         s.dailyQuests.forEach(q => q.completed = false);
       }
 
@@ -2779,31 +2851,83 @@
       localStorage.setItem(LOCAL_USERS_KEY, JSON.stringify(users));
     }
 
+    let pendingGoogleDefaultNick = '';
+
+    function showGoogleNickSetup(email, defaultNick = '') {
+      pendingGoogleDefaultNick = defaultNick || '모험가';
+      document.getElementById('authMainView').style.display = 'none';
+      document.getElementById('authVerifyView').style.display = 'none';
+      document.getElementById('authNickSetupView').style.display = 'block';
+      document.getElementById('googleNickDesc').innerHTML =
+        `<strong>${email || 'Google 계정'}</strong> 연결 완료!<br>게임에서 사용할 닉네임을 따로 정해주세요.`;
+      const inp = document.getElementById('googleNickInput');
+      inp.value = '';
+      inp.placeholder = defaultNick ? `예: ${defaultNick} (원하는 닉네임 입력)` : '예: 하령, 러닝왕';
+      setTimeout(() => inp.focus(), 60);
+    }
+
+    function confirmGoogleNickname() {
+      const chosen = document.getElementById('googleNickInput').value.trim() || pendingGoogleDefaultNick || '모험가';
+      state.user.custom.nickname = chosen;
+      state.user.custom.nicknameSet = true;
+      saveState();
+      document.getElementById('authNickSetupView').style.display = 'none';
+      document.getElementById('authMainView').style.display = 'block';
+      document.getElementById('authOverlay').classList.remove('open');
+      renderAll();
+      showToast(`👋 ${state.user.custom.nickname}님, 환영합니다!`);
+    }
+
+    async function cancelGoogleNickSetup() {
+      if (isFirebaseReady && fbAuth) {
+        try { await fbAuth.signOut(); } catch {}
+      }
+      currentUser = null;
+      backToAuthMain();
+    }
+
     async function completeLogin(userObj, initialNickname = '') {
       currentUser = userObj;
       let loaded = null;
+      let existedInCloud = false;
 
       if (isFirebaseReady && fbDb && userObj.provider !== 'guest') {
         try {
           const doc = await fbDb.collection('users').doc(userObj.uid).get();
           if (doc.exists) {
             loaded = syncTimeState(doc.data());
+            existedInCloud = true;
           }
         } catch (err) {
           console.warn('Firestore load failed, falling back to local:', err);
         }
       }
 
+      const hadLocal = Boolean(localStorage.getItem(getUserStorageKey()));
       if (!loaded) {
         loaded = loadStateLocal();
-        if (initialNickname && (!loaded.user.custom.nickname || loaded.user.custom.nickname === '모험가')) {
-          loaded.user.custom.nickname = initialNickname;
+      }
+
+      // Google 로그인 시 닉네임을 아직 따로 설정하지 않았다면 닉네임 설정 화면 표시
+      if (userObj.provider === 'google' && !loaded.user.custom.nicknameSet) {
+        if (existedInCloud && loaded.user.custom.nickname && loaded.user.custom.nickname !== '모험가') {
+          loaded.user.custom.nicknameSet = true;
+        } else {
+          state = loaded;
+          document.getElementById('authOverlay').classList.add('open');
+          showGoogleNickSetup(userObj.email, initialNickname);
+          return;
         }
+      } else if (!existedInCloud && !hadLocal && initialNickname && (!loaded.user.custom.nickname || loaded.user.custom.nickname === '모험가')) {
+        loaded.user.custom.nickname = initialNickname;
+        loaded.user.custom.nicknameSet = true;
       }
 
       state = loaded;
       saveState();
 
+      document.getElementById('authNickSetupView').style.display = 'none';
+      document.getElementById('authMainView').style.display = 'block';
       document.getElementById('authOverlay').classList.remove('open');
       renderAll();
       showToast(`👋 ${state.user.custom.nickname}님, 환영합니다!`);
@@ -2825,6 +2949,8 @@
     function backToAuthMain() {
       pendingVerifyUser = null;
       document.getElementById('authVerifyView').style.display = 'none';
+      const nickView = document.getElementById('authNickSetupView');
+      if (nickView) nickView.style.display = 'none';
       document.getElementById('authMainView').style.display = 'block';
       hideAuthError();
     }
@@ -3135,14 +3261,6 @@
         });
       }
 
-      if (info.nextBoss) {
-        rows.push({
-          label: '👾 다음 보스 자동 등장',
-          val: `${info.nextBoss.icon} ${info.nextBoss.name}`,
-          color: 'var(--hp)'
-        });
-      }
-
       document.getElementById('bossRewardList').innerHTML = rows.map(r => `
         <div class="reward-row">
           <span>${r.label}</span>
@@ -3175,6 +3293,7 @@
       const nick = document.getElementById('nickInput').value.trim() || '모험가';
       const title = document.getElementById('titleSelect').value || '초보 헌터';
       state.user.custom.nickname = nick;
+      state.user.custom.nicknameSet = true;
       state.user.custom.equippedTitle = title;
       saveState();
       closeNicknameModal();
@@ -3593,7 +3712,7 @@
       setTimeout(() => dmgEl.remove(), 1100);
     }
 
-    function recordWorkout({ title, category, minutes, intensity }) {
+    function recordWorkout({ title, category, minutes, intensity, fromDailyQuest = false }) {
       updateStreak();
 
       const petBuff = getPetBuffs();
@@ -3689,6 +3808,19 @@
         bossCleared: bossClearedNow
       });
 
+      if (!fromDailyQuest) {
+        state.dailyQuests.unshift({
+          id: 'wq_' + Date.now(),
+          title: title || '운동',
+          category,
+          minutes,
+          completed: true,
+          isDailyWorkoutLog: true,
+          expGained,
+          damageDealt
+        });
+      }
+
       saveState();
       renderAll();
       triggerBossHitEffect(damageDealt, isCritical);
@@ -3709,7 +3841,8 @@
         title: `[일일 퀘스트] ${q.title}`,
         category: q.category,
         minutes: q.minutes,
-        intensity: 1.2
+        intensity: 1.2,
+        fromDailyQuest: true
       });
     }
 
@@ -3930,7 +4063,58 @@
       recordWorkout({ title, category: modalCat, minutes, intensity: modalIntensity });
     }
 
-    // Settings Controls
+    // Settings Controls (Quest Repeat: 매일 / 매주)
+    const DOW_LABELS = ['일', '월', '화', '수', '목', '금', '토'];
+    let newQuestRepeatType = 'daily';
+    let newQuestRepeatDays = [new Date().getDay()];
+
+    function isQuestActiveToday(q) {
+      if (q.isDailyWorkoutLog) return true;
+      if (!q.repeatType || q.repeatType === 'daily') return true;
+      if (q.repeatType === 'weekly') {
+        const todayDow = new Date().getDay();
+        return Array.isArray(q.repeatDays) && q.repeatDays.includes(todayDow);
+      }
+      return true;
+    }
+
+    function formatQuestRepeat(q) {
+      if (!q.repeatType || q.repeatType === 'daily') return '매일';
+      const days = Array.isArray(q.repeatDays) ? [...q.repeatDays].sort((a, b) => a - b) : [];
+      if (!days.length) return '매주';
+      if (days.length === 7) return '매일';
+      return '매주 ' + days.map(d => DOW_LABELS[d]).join('·');
+    }
+
+    function renderNewQuestRepeatUi() {
+      document.querySelectorAll('#repeatTypeChips .chip').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.repeat === newQuestRepeatType);
+      });
+      const wrap = document.getElementById('newQuestWeekdaysWrap');
+      if (wrap) wrap.style.display = newQuestRepeatType === 'weekly' ? 'block' : 'none';
+      document.querySelectorAll('#newQuestWeekdays .weekday-chip').forEach(btn => {
+        const dow = parseInt(btn.dataset.dow, 10);
+        btn.classList.toggle('active', newQuestRepeatDays.includes(dow));
+      });
+    }
+
+    function selectNewQuestRepeat(type) {
+      newQuestRepeatType = type;
+      if (type === 'weekly' && newQuestRepeatDays.length === 0) {
+        newQuestRepeatDays = [new Date().getDay()];
+      }
+      renderNewQuestRepeatUi();
+    }
+
+    function toggleNewQuestDow(dow) {
+      if (newQuestRepeatDays.includes(dow)) {
+        newQuestRepeatDays = newQuestRepeatDays.filter(d => d !== dow);
+      } else {
+        newQuestRepeatDays.push(dow);
+      }
+      renderNewQuestRepeatUi();
+    }
+
     function addDailyQuest() {
       const title = document.getElementById('newQuestTitle').value.trim();
       const category = document.getElementById('newQuestCat').value;
@@ -3939,14 +4123,24 @@
         showToast('퀘스트 이름을 입력해 주세요.');
         return;
       }
+      if (newQuestRepeatType === 'weekly' && newQuestRepeatDays.length === 0) {
+        showToast('반복할 요일을 1개 이상 선택해 주세요.');
+        return;
+      }
+      const repeatDays = newQuestRepeatType === 'weekly'
+        ? [...newQuestRepeatDays].sort((a, b) => a - b)
+        : [];
       state.dailyQuests.push({
         id: 'q_' + Date.now(),
         title,
         category,
         minutes,
+        repeatType: newQuestRepeatType,
+        repeatDays,
         completed: false
       });
       document.getElementById('newQuestTitle').value = '';
+      selectNewQuestRepeat('daily');
       saveState();
       renderAll();
       showToast('일일 퀘스트가 등록되었습니다.');
@@ -4199,17 +4393,37 @@
       document.getElementById('bossHpBar').style.width = `${hpPct}%`;
       document.getElementById('bossClearBox').style.display = b.isCleared ? 'block' : 'none';
 
-      // Daily Quests
-      const sortedQuests = [...state.dailyQuests].sort((a, b) => Number(a.completed) - Number(b.completed));
-      const doneCount = state.dailyQuests.filter(q => q.completed).length;
-      document.getElementById('questProgress').textContent = `${doneCount}/${state.dailyQuests.length} 완료`;
+      // Daily Quests (오늘 해당되는 매일/매주 퀘스트만 표시 · 전투 기록이 맨 위)
+      const todayQuests = state.dailyQuests.filter(isQuestActiveToday);
+      const getQuestOrder = q => q.isDailyWorkoutLog ? 0 : (q.completed ? 2 : 1);
+      const sortedQuests = [...todayQuests].sort((a, b) => getQuestOrder(a) - getQuestOrder(b));
+      const doneCount = todayQuests.filter(q => q.completed).length;
+      document.getElementById('questProgress').textContent = `${doneCount}/${todayQuests.length} 완료`;
 
       const qList = document.getElementById('dailyQuestList');
       if (!sortedQuests.length) {
-        qList.innerHTML = '<div style="font-size:13px; color:var(--muted); text-align:center; padding:10px 0;">설정 탭에서 일일 퀘스트를 추가해 보세요.</div>';
+        qList.innerHTML = '<div style="font-size:13px; color:var(--muted); text-align:center; padding:10px 0;">오늘 예정된 일일 퀘스트가 없습니다. 설정 탭에서 추가해 보세요.</div>';
       } else {
         qList.innerHTML = sortedQuests.map(q => {
-          const estExp = Math.floor(q.minutes * 10 * 1.2);
+          const dispExp = q.expGained || Math.floor(q.minutes * 10 * 1.2);
+          if (q.isDailyWorkoutLog) {
+            return `
+              <div class="quest-item" style="cursor:default; border-color:rgba(165, 180, 252, 0.45);">
+                <div class="row-left">
+                  <div class="check-box" style="background:var(--accent); border-color:var(--accent); color:#111318;">✓</div>
+                  <div>
+                    <div class="quest-title">${q.title}</div>
+                    <div class="quest-meta">
+                      <span class="tag" style="background:rgba(165,180,252,0.18); color:var(--accent);">⚔️ 전투 기록</span>
+                      <span class="tag ${STAT_META[q.category].tag}">${q.category.toUpperCase()}</span>
+                      <span>${q.minutes}분</span>
+                      <span>+${dispExp} EXP</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            `;
+          }
           return `
             <div class="quest-item ${q.completed ? 'done' : ''}" onclick="toggleDailyQuest('${q.id}')">
               <div class="row-left">
@@ -4218,8 +4432,9 @@
                   <div class="quest-title">${q.title}</div>
                   <div class="quest-meta">
                     <span class="tag ${STAT_META[q.category].tag}">${q.category.toUpperCase()}</span>
+                    <span>${formatQuestRepeat(q)}</span>
                     <span>${q.minutes}분</span>
-                    <span>+${estExp} EXP</span>
+                    <span>+${dispExp} EXP</span>
                   </div>
                 </div>
               </div>
@@ -4287,13 +4502,16 @@
       document.getElementById('setPeriodUnit').value = p.periodUnit;
       updateSettingsProfilePreview();
 
-      document.getElementById('manageQuestList').innerHTML = state.dailyQuests.length
-        ? state.dailyQuests.map(q => `
+      renderNewQuestRepeatUi();
+      const regularQuests = state.dailyQuests.filter(q => !q.isDailyWorkoutLog);
+      document.getElementById('manageQuestList').innerHTML = regularQuests.length
+        ? regularQuests.map(q => `
             <div class="quest-item" style="cursor:default;">
               <div>
                 <div class="quest-title">${q.title}</div>
                 <div class="quest-meta">
                   <span class="tag ${STAT_META[q.category].tag}">${q.category.toUpperCase()}</span>
+                  <span style="color:var(--accent); font-weight:700;">${formatQuestRepeat(q)}</span>
                   <span>${q.minutes}분</span>
                 </div>
               </div>
