@@ -2121,7 +2121,7 @@
   </div>
 
   <!-- Floating Action Button -->
-  <button class="fab" onclick="openWorkoutModal()" aria-label="운동 기록">+</button>
+  <button class="fab" onclick="openWorkoutModal()" aria-label="운동 추가">+</button>
 
   <!-- Bottom Navigation (4 Tabs) -->
   <nav class="bottom-nav">
@@ -2147,7 +2147,7 @@
   <div id="workoutModal" class="modal-backdrop" onclick="if(event.target===this) closeWorkoutModal()">
     <div class="modal-sheet">
       <div class="row" style="margin-bottom:14px;">
-        <h3 class="font-title" style="font-size:20px;">⚔️ 전투(운동) 기록하기</h3>
+        <h3 class="font-title" style="font-size:20px;">⚔️ 운동 추가하기</h3>
         <button class="btn btn-secondary btn-sm" onclick="closeWorkoutModal()">닫기</button>
       </div>
 
@@ -2204,7 +2204,7 @@
         </div>
       </div>
 
-      <button class="btn btn-primary" onclick="submitWorkout()">⚔️ 전투 기록 및 보스 공격!</button>
+      <button class="btn btn-primary" onclick="submitWorkout()">➕ 오늘의 퀘스트에 운동 추가하기</button>
     </div>
   </div>
 
@@ -3838,10 +3838,10 @@
       q.completed = true;
       addStatExp('wil', 15);
       recordWorkout({
-        title: `[일일 퀘스트] ${q.title}`,
+        title: q.isDailyWorkoutLog ? q.title : `[일일 퀘스트] ${q.title}`,
         category: q.category,
         minutes: q.minutes,
-        intensity: 1.2,
+        intensity: q.intensity || 1.2,
         fromDailyQuest: true
       });
     }
@@ -4058,9 +4058,20 @@
     function submitWorkout() {
       const title = document.getElementById('wTitle').value.trim() || '운동';
       const minutes = Math.max(1, parseInt(document.getElementById('wMinutes').value, 10) || 30);
+      state.dailyQuests.unshift({
+        id: 'wq_' + Date.now(),
+        title,
+        category: modalCat,
+        minutes,
+        intensity: modalIntensity,
+        completed: false,
+        isDailyWorkoutLog: true
+      });
+      saveState();
       closeWorkoutModal();
       switchTab('home');
-      recordWorkout({ title, category: modalCat, minutes, intensity: modalIntensity });
+      renderAll();
+      showToast(`➕ [${title}] 오늘의 일일 퀘스트에 추가되었습니다! 완료 시 클릭해 주세요.`);
     }
 
     // Settings Controls (Quest Repeat: 매일 / 매주)
@@ -4393,9 +4404,12 @@
       document.getElementById('bossHpBar').style.width = `${hpPct}%`;
       document.getElementById('bossClearBox').style.display = b.isCleared ? 'block' : 'none';
 
-      // Daily Quests (오늘 해당되는 매일/매주 퀘스트만 표시 · 전투 기록이 맨 위)
+      // Daily Quests (오늘 해당되는 매일/매주 퀘스트 + 추가한 운동 · 미완료 추가 운동이 맨 위, 클릭 시 완료)
       const todayQuests = state.dailyQuests.filter(isQuestActiveToday);
-      const getQuestOrder = q => q.isDailyWorkoutLog ? 0 : (q.completed ? 2 : 1);
+      const getQuestOrder = q => {
+        if (q.completed) return 2;
+        return q.isDailyWorkoutLog ? 0 : 1;
+      };
       const sortedQuests = [...todayQuests].sort((a, b) => getQuestOrder(a) - getQuestOrder(b));
       const doneCount = todayQuests.filter(q => q.completed).length;
       document.getElementById('questProgress').textContent = `${doneCount}/${todayQuests.length} 완료`;
@@ -4405,16 +4419,16 @@
         qList.innerHTML = '<div style="font-size:13px; color:var(--muted); text-align:center; padding:10px 0;">오늘 예정된 일일 퀘스트가 없습니다. 설정 탭에서 추가해 보세요.</div>';
       } else {
         qList.innerHTML = sortedQuests.map(q => {
-          const dispExp = q.expGained || Math.floor(q.minutes * 10 * 1.2);
+          const dispExp = q.expGained || Math.floor(q.minutes * 10 * (q.intensity || 1.2));
           if (q.isDailyWorkoutLog) {
             return `
-              <div class="quest-item" style="cursor:default; border-color:rgba(165, 180, 252, 0.45);">
+              <div class="quest-item ${q.completed ? 'done' : ''}" style="${q.completed ? '' : 'border-color:rgba(165, 180, 252, 0.45);'}" onclick="toggleDailyQuest('${q.id}')">
                 <div class="row-left">
-                  <div class="check-box" style="background:var(--accent); border-color:var(--accent); color:#111318;">✓</div>
+                  <div class="check-box">${q.completed ? '✓' : ''}</div>
                   <div>
                     <div class="quest-title">${q.title}</div>
                     <div class="quest-meta">
-                      <span class="tag" style="background:rgba(165,180,252,0.18); color:var(--accent);">⚔️ 전투 기록</span>
+                      <span class="tag" style="background:rgba(165,180,252,0.18); color:var(--accent);">⚔️ 추가 운동</span>
                       <span class="tag ${STAT_META[q.category].tag}">${q.category.toUpperCase()}</span>
                       <span>${q.minutes}분</span>
                       <span>+${dispExp} EXP</span>
